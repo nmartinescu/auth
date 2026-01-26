@@ -40,6 +40,9 @@ async function processDiskScheduling(message, channel) {
             direction
         );
 
+        // Add small delay to simulate processing and allow queue to build up
+        await new Promise(resolve => setTimeout(resolve, 100));
+
         const response = {
             success: true,
             message: "Disk scheduling simulation completed successfully",

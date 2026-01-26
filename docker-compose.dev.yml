@@ -154,6 +154,36 @@ services:
     restart: unless-stopped
     command: npm run dev
 
+  # Autoscaler Service
+  autoscaler:
+    build:
+      context: ./backend/autoscaler
+      dockerfile: Dockerfile.dev
+    container_name: autoscaler
+    ports:
+      - "3010:3010"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://admin:admin@rabbitmq:5672}
+      AUTOSCALER_PORT: 3010
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      cpu-service:
+        condition: service_started
+      disk-service:
+        condition: service_started
+      memory-service:
+        condition: service_started
+    networks:
+      - app-network
+    volumes:
+      - ./backend/autoscaler:/app
+      - /app/node_modules
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    command: npm run dev
+
 networks:
   app-network:
     driver: bridge

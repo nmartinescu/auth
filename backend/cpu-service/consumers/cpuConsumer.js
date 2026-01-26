@@ -364,8 +364,8 @@ export async function startConsumer() {
 
         console.log(`Waiting for messages in queues: ${CPU_SCHEDULING_QUEUE}, ${CPU_TEST_QUEUE}`);
 
-        // Set prefetch to 1 to handle one message at a time
-        channel.prefetch(1);
+        // Allow 50 messages to accumulate for autoscaler to detect queue depth
+        channel.prefetch(50);
 
         // Consume CPU scheduling messages
         channel.consume(CPU_SCHEDULING_QUEUE, async (msg) => {

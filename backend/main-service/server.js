@@ -9,7 +9,6 @@ import cpuSchedulingRoutes from "./routes/cpuScheduling.js";
 import diskSchedulingRoutes from "./routes/diskScheduling.js";
 import memoryManagementRoutes from "./routes/memoryManagement.js";
 import { connectDB } from "./config/db.js";
-import { generalLimiter } from "./middleware/rateLimiter.js";
 import rabbitMQClient from "./services/rabbitMQClient.js";
 import path from "path";
 
@@ -58,7 +57,6 @@ app.use(cors({
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(generalLimiter);
 
 app.get("/api/health", (req, res) => {
     res.json({ status: "OK", timestamp: new Date().toISOString() });

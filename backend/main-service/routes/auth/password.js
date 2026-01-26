@@ -9,16 +9,12 @@ import {
     verifyPasswordResetToken,
 } from "../../services/authService.js";
 import { sendPasswordResetEmail } from "../../services/resendService.js";
-import {
-    passwordResetLimiter,
-    authLimiter,
-} from "../../middleware/rateLimiter.js";
 import User from "../../models/User.js";
 
 const router = express.Router();
 
-// Forgot password endpoint with strict rate limiting
-router.post("/forgot", passwordResetLimiter, async (req, res) => {
+// Forgot password endpoint
+router.post("/forgot", async (req, res) => {
     try {
         const { email } = req.body;
 
@@ -79,8 +75,8 @@ router.post("/forgot", passwordResetLimiter, async (req, res) => {
     }
 });
 
-// Reset password endpoint with rate limiting
-router.post("/reset", authLimiter, async (req, res) => {
+// Reset password endpoint
+router.post("/reset", async (req, res) => {
     try {
         const { token, newPassword, confirmPassword } = req.body;
 
