@@ -1,5 +1,6 @@
 import express from "express";
 import rabbitMQClient from "../services/rabbitMQClient.js";
+import { simulationRateLimiter, testGenerationRateLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -7,7 +8,7 @@ const router = express.Router();
  * POST /api/cpu-scheduling
  * CPU Scheduling Simulation via RabbitMQ
  */
-router.post("/", async (req, res) => {
+router.post("/", simulationRateLimiter, async (req, res) => {
     try {
         const { algorithm = "FCFS", quantum, queues, quantums, allotment, processes } = req.body;
 
@@ -46,7 +47,7 @@ router.post("/", async (req, res) => {
  * POST /api/cpu-scheduling/test/generate
  * Generate CPU test question via RabbitMQ
  */
-router.post("/test/generate", async (req, res) => {
+router.post("/test/generate", testGenerationRateLimiter, async (req, res) => {
     try {
         const { difficulty = 'medium', algorithm = null } = req.body;
 
@@ -81,7 +82,7 @@ router.post("/test/generate", async (req, res) => {
  * POST /api/cpu-scheduling/test/generate-multiple
  * Generate multiple CPU test questions via RabbitMQ
  */
-router.post("/test/generate-multiple", async (req, res) => {
+router.post("/test/generate-multiple", testGenerationRateLimiter, async (req, res) => {
     try {
         const { count = 5, difficulty = 'medium' } = req.body;
 

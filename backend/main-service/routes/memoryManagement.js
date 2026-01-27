@@ -1,5 +1,6 @@
 import express from "express";
 import rabbitMQClient from "../services/rabbitMQClient.js";
+import { simulationRateLimiter, testGenerationRateLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -7,7 +8,7 @@ const router = express.Router();
  * POST /api/memory-management
  * Memory Management Simulation via RabbitMQ
  */
-router.post("/", async (req, res) => {
+router.post("/", simulationRateLimiter, async (req, res) => {
     try {
         const { selectedAlgorithm, frameCount, pageReferences } = req.body;
 
@@ -40,7 +41,7 @@ router.post("/", async (req, res) => {
  * POST /api/memory-management/test/generate
  * Generate a single memory test question
  */
-router.post("/test/generate", async (req, res) => {
+router.post("/test/generate", testGenerationRateLimiter, async (req, res) => {
     try {
         const { difficulty = 'medium' } = req.body;
 
@@ -71,7 +72,7 @@ router.post("/test/generate", async (req, res) => {
  * POST /api/memory-management/test/generate-multiple
  * Generate multiple memory test questions
  */
-router.post("/test/generate-multiple", async (req, res) => {
+router.post("/test/generate-multiple", testGenerationRateLimiter, async (req, res) => {
     try {
         const { count = 5, difficulty = 'medium' } = req.body;
 

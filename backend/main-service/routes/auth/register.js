@@ -5,11 +5,12 @@ import {
     createUser,
     checkUserExists,
 } from "../../services/authService.js";
+import { registrationRateLimiter } from "../../middleware/rateLimiter.js";
 
 const router = express.Router();
 
 // Register endpoint
-router.post("/", async (req, res) => {
+router.post("/", registrationRateLimiter, async (req, res) => {
     try {
         const { name, email, password, confirmPassword } = req.body;
 

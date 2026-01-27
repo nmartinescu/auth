@@ -1,11 +1,12 @@
 import express from "express";
 import { validateLogin } from "../../validators/authValidators.js";
 import { generateTokens, findUserByEmail } from "../../services/authService.js";
+import { loginRateLimiter } from "../../middleware/rateLimiter.js";
 
 const router = express.Router();
 
 // Login endpoint
-router.post("/", async (req, res) => {
+router.post("/", loginRateLimiter, async (req, res) => {
     try {
         const { email, password } = req.body;
         console.log(email, password);
