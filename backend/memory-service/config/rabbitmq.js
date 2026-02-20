@@ -8,34 +8,60 @@ class RabbitMQConnection {
         this.connection = null;
         this.channel = null;
         this.url = process.env.RABBITMQ_URL || 'amqp://localhost';
+        this.retryCount = 0;
+        this.maxRetries = 5;
+        this.retryDelay = 5000;
     }
 
     async connect() {
-        while (!this.channel) {
+        while (!this.channel && this.retryCount < this.maxRetries) {
             try {
-                console.log('Connecting to RabbitMQ at:', this.url);
+                console.log(`Connecting to RabbitMQ at: ${this.url} (attempt ${this.retryCount + 1}/${this.maxRetries})`);
                 this.connection = await amqp.connect(this.url);
                 this.channel = await this.connection.createChannel();
+                this.retryCount = 0; // Reset on successful connection
 
                 console.log('Successfully connected to RabbitMQ');
 
                 this.connection.on('error', (err) => {
                     console.error('RabbitMQ connection error:', err);
                     this.channel = null;
-                    setTimeout(() => this.connect(), 5000);
+                    this.retryCount++;
+                    if (this.retryCount < this.maxRetries) {
+                        setTimeout(() => this.connect(), this.retryDelay);
+                    } else {
+                        console.error('Max RabbitMQ connection retries exceeded. Exiting...');
+                        process.exit(1);
+                    }
                 });
 
                 this.connection.on('close', () => {
                     console.warn('RabbitMQ connection closed. Reconnecting...');
                     this.channel = null;
-                    setTimeout(() => this.connect(), 5000);
+                    this.retryCount++;
+                    if (this.retryCount < this.maxRetries) {
+                        setTimeout(() => this.connect(), this.retryDelay);
+                    } else {
+                        console.error('Max RabbitMQ connection retries exceeded. Exiting...');
+                        process.exit(1);
+                    }
                 });
 
             } catch (error) {
-                console.error('Failed to connect to RabbitMQ:', error);
+                console.error('Failed to connect to RabbitMQ:', error.message);
                 this.channel = null;
-                await new Promise(r => setTimeout(r, 5000));
+                this.retryCount++;
+                if (this.retryCount >= this.maxRetries) {
+                    console.error('Max RabbitMQ connection retries exceeded. Exiting...');
+                    process.exit(1);
+                }
+                await new Promise(r => setTimeout(r, this.retryDelay));
             }
+        }
+
+        if (this.retryCount >= this.maxRetries) {
+            console.error('Failed to establish RabbitMQ connection. Exiting...');
+            process.exit(1);
         }
 
         return this.channel;

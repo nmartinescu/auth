@@ -1,56 +1,64 @@
-import rateLimit from "express-rate-limit";
+/**
+ * Rate Limiting Middleware using express-rate-limit
+ * Simple rate limiting for different endpoints.
+ */
 
-// General API rate limiter - 100 requests per 15 minutes
-export const generalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // Limit each IP to 100 requests per windowMs
-    message: {
-        success: false,
-        message: "Too many requests from this IP, please try again later.",
-        retryAfter: "15 minutes",
-    },
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-});
+import rateLimit from 'express-rate-limit';
 
-// Strict rate limiter for auth endpoints - 5 requests per 15 minutes
-export const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 5, // Limit each IP to 5 requests per windowMs
-    message: {
-        success: false,
-        message: "Too many authentication attempts, please try again later.",
-        retryAfter: "15 minutes",
-    },
-    standardHeaders: true,
-    legacyHeaders: false,
-    // Skip successful requests (only count failed attempts)
-    skipSuccessfulRequests: true,
-});
+const RATE_LIMIT_ENABLED = process.env.DISABLE_RATE_LIMITING !== 'true';
 
-// Very strict limiter for password reset - 3 requests per hour
-export const passwordResetLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 3, // Limit each IP to 3 requests per hour
-    message: {
-        success: false,
-        message: "Too many password reset attempts, please try again later.",
-        retryAfter: "1 hour",
-    },
-    standardHeaders: true,
-    legacyHeaders: false,
-});
+/**
+ * Creates a rate limiting middleware
+ * @param {number} maxRequests - Maximum number of requests allowed
+ * @param {number} windowMs - Time window in milliseconds (default: 60000 = 1 minute)
+ * @returns {Function} Express middleware
+ */
+export function createRateLimiter(maxRequests, windowMs = 60000) {
+    return rateLimit({
+        windowMs,
+        max: maxRequests,
+        statusCode: 429,
+        standardHeaders: false,
+        legacyHeaders: false,
+        skip: (req, res) => !RATE_LIMIT_ENABLED,
+        keyGenerator: (req, res) => {
+            // Generate key based on IP address
+            return (
+                req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+                req.headers['x-client-ip'] ||
+                req.connection.remoteAddress ||
+                req.socket.remoteAddress ||
+                'unknown'
+            );
+        },
+        handler: (req, res) => {
+            res.status(429).json({
+                success: false,
+                message: 'Too many requests, please try again later'
+            });
+        }
+    });
+}
 
-// Account creation limiter - 3 accounts per hour per IP
-export const createAccountLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 3, // Limit each IP to 3 account creations per hour
-    message: {
-        success: false,
-        message:
-            "Too many accounts created from this IP, please try again later.",
-        retryAfter: "1 hour",
-    },
-    standardHeaders: true,
-    legacyHeaders: false,
-});
+/**
+ * Rate limiters for different endpoints
+ */
+
+// 10 requests per minute for simulations
+export const simulationRateLimiter = createRateLimiter(10, 60000);
+
+// 3 requests per minute for test generation
+export const testGenerationRateLimiter = createRateLimiter(3, 60000);
+
+// 3 requests per minute for login
+export const loginRateLimiter = createRateLimiter(3, 60000);
+
+// 3 requests per minute for registration
+export const registrationRateLimiter = createRateLimiter(3, 60000);
+
+/**
+ * Get rate limiting status
+ */
+export function isRateLimitingEnabled() {
+    return RATE_LIMIT_ENABLED;
+}
